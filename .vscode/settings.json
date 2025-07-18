@@ -1,0 +1,10 @@
+{
+    "files.associations": {
+        // 匹配路径中包含 config/ 且后缀为 .json 的文件
+        "**/config/*.json": "jsonc",
+        // 或者指定其他子目录
+        "**/example/config/*.json": "jsonc",
+        "**/example/config/func/*.json": "jsonc",
+        "*.config.json": "jsonc"
+    }
+}

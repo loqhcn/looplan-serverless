@@ -1,0 +1,53 @@
+{
+  "name": "looplan-serverless",
+  "description": "基于bun的serverless框架",
+  "type": "module",
+  "version": "0.1.16",
+  "scripts": {
+    "dev": "bun run --watch example/gateway.ts",
+    "build": "vite build && tsc --build tsconfig.build.json",
+    "build:types": "tsc --build tsconfig.build.json",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "private": false,
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^16.0.1",
+    "@types/bun": "latest",
+    "@types/jsonwebtoken": "^9.0.9",
+    "decimal.js": "^10.5.0",
+    "jose": "^6.0.11",
+    "jsonwebtoken": "^9.0.2",
+    "looplan-orm": "file:.yalc/looplan-orm",
+    "rollup-plugin-visualizer": "^6.0.3",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "zod": "^3.25.72"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "lodash": "^4.17.21"
+  },
+  "files": [
+    "lib",
+    "src",
+    "types",
+    "README.md",
+    "LICENSE"
+  ],
+  "main": "lib/looplan-serverless.cjs.js",
+  "module": "lib/looplan-serverless.es.js",
+  "types": "types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./lib/looplan-serverless.es.js",
+      "require": "./lib/looplan-serverless.cjs.js"
+    }
+  }
+}

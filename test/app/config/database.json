@@ -1,0 +1,22 @@
+/**
+ * 数据库配置
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ * 
+ */
+{
+    "default": "mysql", // 默认连接
+    "connections": {
+        "mysql": {
+            "host": "localhost",
+            "user": "root",
+            "password": "root",
+            "database": "mulo-content",
+            "prefix": "ct_" // 表前缀
+        }
+    }
+}

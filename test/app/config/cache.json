@@ -1,0 +1,17 @@
+{
+    "default": "file",
+    "gateways": {
+        "file": {
+            "type": "file",
+            "path": "/runtime/cache"
+        },
+        "redis": {
+            "type": "redis",
+            "host": "127.0.0.1",
+            "port": 6379,
+            "db": 0,
+            "password": "root",
+            "prefix": "cache_"
+        }
+    }
+}

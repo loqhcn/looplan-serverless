@@ -1,0 +1,56 @@
+{
+    // 默认日志记录方式
+    "default": "file",
+    // 是否立即写入
+    "rightAway": true,
+    // 日志记录方式
+    "gateways": {
+        // 文件记录
+        "file": {
+            "type": "file",
+            // 日志文件路径
+            "path": "/runtime/log",
+            // 记录哪些级别
+            "logLevels": [
+                "debug",
+                "info",
+                "warn",
+                "error"
+            ],
+            // 分开记录
+            "apartLevels": [
+                // "debug",
+                // "info",
+                // "warn",
+                "error"
+            ]
+        },
+        // 控制台记录
+        "console": {
+            "type": "console",
+            // 打印级别
+            "level": "debug",
+            // 记录哪些级别
+            "logLevels": [
+                "debug",
+                "info",
+                "warn",
+                "error"
+            ]
+        }
+    },
+    // 推送日志
+    "pushes": {
+        // 是否启用推送
+        "enable": false,
+        // 推送级别
+        "level": [
+            "debug",
+            "info",
+            "warn",
+            "error"
+        ],
+        // 推送地址
+        "gateway": "http://127.0.0.1:8080/log"
+    }
+}
