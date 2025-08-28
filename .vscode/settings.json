@@ -1,4 +1,5 @@
 {
+    "git.enabled": false,
     "files.associations": {
         // 匹配路径中包含 config/ 且后缀为 .json 的文件
         "**/config/*.json": "jsonc",

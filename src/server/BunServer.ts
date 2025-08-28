@@ -13,6 +13,8 @@ import { Config } from '../lib/Config';
 
 import { LooplanApp, getApp } from "../core/App";
 
+
+
 /**
  * http服务
  * @todo 配置数据库
@@ -91,10 +93,12 @@ class BunServer {
         console.log('rootPath', app.rootPath);
         console.log('gatewayPath', this.currentFilePath);
 
-
+        // TODO -- 端口
+        const serverPort = Config.get("app.port", 9000);
+        
         // TODO -- HTTP服务
         serve({
-            port: 9000,
+            port: serverPort,
             async fetch(req) {
                 const url = new URL(req.url);
                 const responseHeaders = {
@@ -186,8 +190,8 @@ class BunServer {
             },
         });
 
-        console.log("云函数服务已启动，监听端口 9000");
-        console.log("访问示例: http://localhost:9000/test-func1");
+        console.log("云函数服务已启动，监听端口", serverPort);
+        console.log(`访问示例: http://localhost:${serverPort}/test-func1`);
     }
 
 }

@@ -8,13 +8,7 @@ interface IRole {
     access: string[];
 }
 
-interface IAuthOptions {
-    config: {
-        type: string;
-        secret: string;
-        expiresIn: string | number;
-    }
-}
+
 
 interface TokenPayload {
     uid: string;
@@ -25,6 +19,68 @@ interface TokenPayload {
 }
 
 export type AuthScene = string | string[] | null;
+
+/**
+ * rsa密钥对
+ */
+export interface AlgOption_RSA {
+    /**
+     * 公钥
+     */
+    publicKey?: string;
+
+    /**
+     * 私钥
+     */
+    privateKey?: string;
+}
+
+export interface AlgOption_HS {
+    secret: string;
+}
+
+export interface JwtOptionData {
+    /**
+     * 算法
+     * 支持HS256、RS256
+     */
+    alg: String;
+    /**
+     * 密钥数据
+     */
+    keyData: AlgOption_RSA | AlgOption_HS;
+}
+
+
+
+export interface AuthConfig {
+    /**
+     * 认证类型
+     * 支持jwt
+     */
+    type: string;
+    /**
+     * 密钥选项
+     */
+    authOption: JwtOptionData | any;
+    /**
+     * 过期时间
+     * 支持时间格式：10s、10m、10h、10d
+     * 默认30d
+     */
+    expiresIn: string | number;
+
+}
+
+interface IAuthOptions {
+    config: AuthConfig;
+}
+
+/**
+ * 用户ID类型
+ */
+export type Type_UserId = string | number | null;
+
 
 class Auth {
     public roles: IRole[];
@@ -46,7 +102,12 @@ class Auth {
         this.options = {
             config: {
                 type: "jwt",
-                secret: "secretx11111112sasdfasdf",
+                authOption: {
+                    alg: 'HS256',
+                    keyData: {
+                        secret: "secretx11111112sasdfasdf"
+                    }
+                },
                 // 1月
                 expiresIn: "30d"
             }
@@ -69,7 +130,14 @@ class Auth {
         return this;
     }
 
-    async createToken(uid: string, data: object = {}, scene: string = "user") {
+    /**
+     * 创建令牌
+     * @param uid 用户ID
+     * @param data 数据
+     * @param scene 场景
+     * @returns 令牌
+     */
+    async createToken(uid: Type_UserId, data: object = {}, scene: string = "user") {
         try {
             const payload: Record<string, any> = {
                 uid,
@@ -78,14 +146,31 @@ class Auth {
                 iat: Math.floor(Date.now() / 1000)
             };
 
-            const secret = new TextEncoder().encode(this.options.config.secret);
-            const alg = 'HS256';
+            const authOption = this.options.config.authOption;
+            const alg = authOption.alg as string;
+            let key: any;
+
+            if (alg === 'HS256') {
+                // HMAC算法使用secret
+                const keyData = authOption.keyData as AlgOption_HS;
+                key = new TextEncoder().encode(keyData.secret);
+            } else if (alg === 'RS256' || alg === 'RS512' || alg === 'RS384') {
+
+                // RSA算法使用私钥
+                const keyData = authOption.keyData as AlgOption_RSA;
+                if (!keyData.privateKey) {
+                    throw new Error('RS256算法需要私钥');
+                }
+                key = await jose.importPKCS8(keyData.privateKey, alg);
+            } else {
+                throw new Error(`不支持的算法: ${alg}`);
+            }
 
             const jwt = await new jose.SignJWT(payload)
                 .setProtectedHeader({ alg })
                 .setIssuedAt()
                 .setExpirationTime(this.options.config.expiresIn as string)
-                .sign(secret);
+                .sign(key);
 
             return jwt;
         } catch (error) {
@@ -101,6 +186,7 @@ class Auth {
      * @returns 
      */
     async verifyToken(token: string, scene: AuthScene = null): Promise<AuthData> {
+        // 移除Bearer前缀
         if (token.startsWith("Bearer ")) {
             token = token.split(" ")[1] || "";
         }
@@ -151,19 +237,37 @@ class Auth {
 
         // 然后进行签名验证
         try {
-            const secret = new TextEncoder().encode(this.options.config.secret);
-            const { payload } = await jose.jwtVerify(token, secret);
-            
+            const authOption = this.options.config.authOption;
+            const alg = authOption.alg as string;
+            let key: any;
+
+            if (alg === 'HS256') {
+                // HMAC算法使用secret
+                const keyData = authOption.keyData as AlgOption_HS;
+                key = new TextEncoder().encode(keyData.secret);
+            } else if (alg === 'RS256' || alg === 'RS512' || alg === 'RS384') {
+                // RSA算法使用公钥
+                const keyData = authOption.keyData as AlgOption_RSA;
+                if (!keyData.publicKey) {
+                    throw new Error('RS256算法需要公钥');
+                }
+                key = await jose.importSPKI(keyData.publicKey, alg);
+            } else {
+                throw new Error(`不支持的算法: ${alg}`);
+            }
+
+            const { payload } = await jose.jwtVerify(token, key);
+
             // 验证成功，更新authData
             authData.valid = true;
             authData.verifyStatus = VerifyStatus.SUCCESS;
             authData.message = '验证成功';
-            
+
             return authData;
         } catch (error) {
             let message = '令牌验证失败';
             let status = VerifyStatus.INVALID;
-            
+
             if (error instanceof jose.errors.JWTExpired) {
                 message = '令牌已过期';
                 status = VerifyStatus.EXPIRED;

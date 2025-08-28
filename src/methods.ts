@@ -20,6 +20,7 @@ export interface StandardResponse<T = any> {
  * result({data: 'test'}) // 默认code为200, msg为success
  */
 export function result<T>(code: number, msg: string, data: T): StandardResponse<T>;
+export function result<T>(code: number, msg: string): StandardResponse<T>;
 export function result<T>(msg: string, data: T): StandardResponse<T>;
 export function result<T>(data: T): StandardResponse<T>;
 export function result<T>(res: StandardResponse<T>): StandardResponse<T>;
