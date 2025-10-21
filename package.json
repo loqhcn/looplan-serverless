@@ -2,7 +2,7 @@
   "name": "looplan-serverless",
   "description": "基于bun的serverless框架",
   "type": "module",
-  "version": "0.1.19",
+  "version": "0.3.26",
   "scripts": {
     "dev": "bun run --watch example/gateway.ts",
     "build": "vite build && tsc --build tsconfig.build.json",

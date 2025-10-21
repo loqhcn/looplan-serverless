@@ -11,7 +11,7 @@ import { Config } from '../lib/Config';
 
 
 
-import { LooplanApp, getApp } from "../core/App";
+import { LooplanApp } from "../core/App";
 
 
 
@@ -27,6 +27,10 @@ class BunServer {
     app: LooplanApp | null = null;
 
 
+    /**
+     * 应用实例
+     * @param app 应用实例
+     */
     static src(app: LooplanApp) {
         const obj = new BunServer();
         obj.app = app;
@@ -49,7 +53,7 @@ class BunServer {
      * TODO 启动服务
      */
     start() {
-        const app = getApp();
+        const app = this.app;
         if (!app) {
             throw new Error("应用未初始化");
         }
@@ -85,7 +89,7 @@ class BunServer {
         // (global as any).result = result;
 
         // TODO -- 创建Serverless实例
-        const serverless = new Serverless({
+        const serverless = new Serverless(app,{
             rootPath: app.rootPath,
             gatewayPath: this.currentFilePath
         });

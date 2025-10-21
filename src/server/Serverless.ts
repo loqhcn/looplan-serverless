@@ -1,34 +1,17 @@
 import fs from "fs";
 import path from "path";
 import { getApp } from "../core/App";
-import { LooplanException } from "../index";
+import { LooplanException, type PluginApiImplement_CheckParams, type PluginApiImplement_HandleParams } from "../index";
 import type { RequestContext, RequestEvent } from "../types/global";
 import { Config } from "../lib";
 import { Auth } from "../lib";
+import { LooplanApp } from "../core/App";
 
 interface ServerlessConfig {
     gatewayPath: string;
     rootPath: string;
 }
-
-export interface FunctionInfo {
-    type: "function" | "object";
-    path: string;
-    filePath: string;
-    /**
-     * 云函数或云对象名
-     */
-    functionName: string;
-    /**
-     * 应用名
-     */
-    appName?: string;
-    isExists?: boolean;
-    /**
-     * 云对象方法名
-     */
-    methodName?: string;
-}
+import type { FunctionInfo } from "../types/function";
 
 class Serverless {
     private rootPath: string;
@@ -41,9 +24,12 @@ class Serverless {
      */
     functionInfo: FunctionInfo;
 
-    constructor(config?: ServerlessConfig) {
-        this.rootPath = getApp()?.rootPath || process.cwd();
-        this.functionsPath = getApp()?.getFuncPath() || path.join(this.rootPath, 'functions');
+    public app: LooplanApp;
+
+    constructor(app: LooplanApp, config?: ServerlessConfig) {
+        this.app = app;
+        this.rootPath = app.rootPath || process.cwd();
+        this.functionsPath = app.getFuncPath() || path.join(this.rootPath, 'functions');
         this.functionInfo = {
             type: "function",
             path: "",
@@ -54,13 +40,13 @@ class Serverless {
         };
     }
 
-    static src(config: ServerlessConfig) {
-        const obj = new Serverless(config);
+    static src(app: LooplanApp, config: ServerlessConfig) {
+        const obj = new Serverless(app, config);
         return obj;
     }
 
     /**
-     * 处理请求
+     * TODO 处理请求
      * @param pathName 
      * @param event 
      * @param context 
@@ -68,11 +54,12 @@ class Serverless {
      */
     async handle(pathName: string, event: any, context: any, appName?: string) {
 
-        // 获取函数信息
+        // TODO -- 获取函数信息
         this.functionInfo = this.getFunctionInfo(pathName, appName);
 
         // 验证token
         const authConfig = Config.get("auth", null);
+        // console.log("authConfig", authConfig);
         try {
             if (authConfig && authConfig.tokenParse.enable && context.headers[authConfig.tokenParse.tokenKey]) {
                 const token = context.headers[authConfig.tokenParse.tokenKey];
@@ -93,8 +80,8 @@ class Serverless {
                 return result.result;
             }
         }
+        
         // 常规处理
-
         if (!this.functionInfo.isExists) {
             throw new LooplanException(`云函数或云对象不存在: ${this.functionInfo.filePath}`, 404);
         }
@@ -107,11 +94,11 @@ class Serverless {
     }
 
     /**
-     * 处理插件
+     * TODO 插件接口
      * @param functionInfo 
      */
     async handlePluginApi(functionInfo: FunctionInfo, event: any, context: any) {
-        const plugins = getApp()?.getPlugins();
+        const plugins = this.app.getPluginsByType("api");
         if (!plugins || plugins.length === 0) {
             return {
                 handle: false,
@@ -128,9 +115,23 @@ class Serverless {
                 check
             } = plugin.implements.api;
             // TODO - 检查&处理
-            if (check(functionInfo, config, event, context)) {
+            const checkParam: PluginApiImplement_CheckParams = {
+                functionInfo,
+                config,
+                event,
+                context,
+                app: this.app,
+            }
+            const handleParams: PluginApiImplement_HandleParams = {
+                functionInfo,
+                config,
+                event,
+                context,
+                app: this.app,
+            }
+            if (check(checkParam)) {
                 console.log('插件处理', functionInfo.path);
-                let result = await handle(functionInfo, config, event, context);
+                let result = await handle(handleParams);
                 if (result) {
                     return {
                         handle: true,
@@ -253,7 +254,7 @@ class Serverless {
             const time = Date.now();
             // const mod = await import(`${filePath}?time=${time}`);
             const { default: CloudObjectClass } = await import(`${filePath}`);
-            const instance = new CloudObjectClass(event, context);
+            const instance = new CloudObjectClass(event, context,this.app);
             // TODO -- _init 初始化
             await instance._init();
 

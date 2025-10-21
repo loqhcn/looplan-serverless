@@ -1,6 +1,15 @@
 import * as jose from 'jose';
-import type { AuthData } from '../types/auth';
+import type { AuthData, SignData } from '../types/auth';
 import { VerifyStatus } from '../types/auth';
+import { LooplanException } from '../core/index';
+import type {
+    SignOption,
+    AuthConfig,
+    AuthJwtOptionData,
+    AuthAlgOption_HS,
+    AuthAlgOption_RSA,
+    Type_UserId
+} from '../types/auth';
 
 interface IRole {
     name: string;
@@ -20,66 +29,14 @@ interface TokenPayload {
 
 export type AuthScene = string | string[] | null;
 
-/**
- * rsa密钥对
- */
-export interface AlgOption_RSA {
-    /**
-     * 公钥
-     */
-    publicKey?: string;
-
-    /**
-     * 私钥
-     */
-    privateKey?: string;
-}
-
-export interface AlgOption_HS {
-    secret: string;
-}
-
-export interface JwtOptionData {
-    /**
-     * 算法
-     * 支持HS256、RS256
-     */
-    alg: String;
-    /**
-     * 密钥数据
-     */
-    keyData: AlgOption_RSA | AlgOption_HS;
-}
 
 
 
-export interface AuthConfig {
-    /**
-     * 认证类型
-     * 支持jwt
-     */
-    type: string;
-    /**
-     * 密钥选项
-     */
-    authOption: JwtOptionData | any;
-    /**
-     * 过期时间
-     * 支持时间格式：10s、10m、10h、10d
-     * 默认30d
-     */
-    expiresIn: string | number;
-
-}
 
 interface IAuthOptions {
     config: AuthConfig;
 }
 
-/**
- * 用户ID类型
- */
-export type Type_UserId = string | number | null;
 
 
 class Auth {
@@ -105,7 +62,7 @@ class Auth {
                 authOption: {
                     alg: 'HS256',
                     keyData: {
-                        secret: "secretx11111112sasdfasdf"
+                        secret: ""
                     }
                 },
                 // 1月
@@ -137,7 +94,22 @@ class Auth {
      * @param scene 场景
      * @returns 令牌
      */
-    async createToken(uid: Type_UserId, data: object = {}, scene: string = "user") {
+    async createToken(uid: Type_UserId, data: object = {}, scene: string = "") {
+        const signData: SignOption = {
+            uid,
+            data,
+            scene
+        }
+        return (await this.create(signData)).token;
+    }
+
+    /**
+     * 创建令牌
+     * @param signOption 签名选项
+     * @returns 令牌数据
+     */
+    async create(signOption: SignOption): Promise<SignData> {
+        const { uid, data, scene } = signOption;
         try {
             const payload: Record<string, any> = {
                 uid,
@@ -146,18 +118,20 @@ class Auth {
                 iat: Math.floor(Date.now() / 1000)
             };
 
+
+
             const authOption = this.options.config.authOption;
             const alg = authOption.alg as string;
             let key: any;
 
             if (alg === 'HS256') {
                 // HMAC算法使用secret
-                const keyData = authOption.keyData as AlgOption_HS;
+                const keyData = authOption.keyData as AuthAlgOption_HS;
                 key = new TextEncoder().encode(keyData.secret);
             } else if (alg === 'RS256' || alg === 'RS512' || alg === 'RS384') {
 
                 // RSA算法使用私钥
-                const keyData = authOption.keyData as AlgOption_RSA;
+                const keyData = authOption.keyData as AuthAlgOption_RSA;
                 if (!keyData.privateKey) {
                     throw new Error('RS256算法需要私钥');
                 }
@@ -172,10 +146,18 @@ class Auth {
                 .setExpirationTime(this.options.config.expiresIn as string)
                 .sign(key);
 
-            return jwt;
-        } catch (error) {
+            const signData: SignData = {
+                token: jwt,
+                issuedAt: payload.iat,
+                expiresAt: payload.exp,
+                scene,
+            }
+            return signData;
+        } catch (error: any) {
             console.error('Token生成失败:', error);
-            return '';
+            throw new LooplanException('Token生成失败:' + error.message, 0, {
+                'msg': error.message,
+            });
         }
     }
 
@@ -243,11 +225,11 @@ class Auth {
 
             if (alg === 'HS256') {
                 // HMAC算法使用secret
-                const keyData = authOption.keyData as AlgOption_HS;
+                const keyData = authOption.keyData as AuthAlgOption_HS;
                 key = new TextEncoder().encode(keyData.secret);
             } else if (alg === 'RS256' || alg === 'RS512' || alg === 'RS384') {
                 // RSA算法使用公钥
-                const keyData = authOption.keyData as AlgOption_RSA;
+                const keyData = authOption.keyData as AuthAlgOption_RSA;
                 if (!keyData.publicKey) {
                     throw new Error('RS256算法需要公钥');
                 }

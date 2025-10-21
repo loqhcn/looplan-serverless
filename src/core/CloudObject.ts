@@ -1,14 +1,26 @@
+import  { LooplanApp } from "./App";
 import type { RequestEvent, RequestContext } from "../types/global";
 
 // 定义云对象基类
 export class CloudObject {
     // 定义$event和$context属性，这些属性会在gateway.ts中通过Object.defineProperty动态注入
+    /**
+     * 请求事件参数
+     */
     $event!: RequestEvent;
+    /**
+     * 请求上下文
+     */
     $context!: RequestContext;
-
-    constructor(event: RequestEvent, context: RequestContext) {
+    /**
+     * 应用实例
+     */
+    $app!: LooplanApp;
+    
+    constructor(event: RequestEvent, context: RequestContext, app: LooplanApp) {
         this.$event = event;
         this.$context = context;
+        this.$app = app;
     }
 
     /**

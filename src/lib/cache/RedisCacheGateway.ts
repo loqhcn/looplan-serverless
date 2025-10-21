@@ -1,4 +1,3 @@
-import { getApp } from '../../core/App';
 import { Config } from '../Config';
 
 interface RedisCacheItem {
@@ -13,7 +12,6 @@ class RedisCacheGateway {
     private static timers: Map<string, NodeJS.Timeout> = new Map();
 
     static getConfig() {
-        const app = getApp();
         const cacheConfig = Config.get('cache');
         return cacheConfig?.gateways?.redis || {};
     }

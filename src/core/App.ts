@@ -7,6 +7,7 @@ import { Config } from "../lib/Config";
 import { LooplanException } from "./LooplanException";
 
 import type { ConfigData, ConfigDatas } from "../lib/Config";
+import type { LooplanSlPlugin, LooplanSlPluginItem } from "../types/plugin";
 
 class LooplanApp {
 
@@ -15,6 +16,11 @@ class LooplanApp {
      * 
      */
     name: string = "";
+
+    /**
+     * 应用配置文件路径
+     */
+    configPath: string = "";
 
     /**
      * 应用配置
@@ -34,13 +40,19 @@ class LooplanApp {
     /**
      * 插件
      */
-    plugins: any[] = [];
+    plugins: LooplanSlPluginItem[] = [];
 
 
     constructor() {
 
     }
 
+    /**
+     * 创建应用
+     * @param name 应用名称
+     * @param config 应用配置
+     * @returns 
+     */
     static src(name: string, config: any) {
         const obj = new LooplanApp();
         obj.name = name;
@@ -83,17 +95,41 @@ class LooplanApp {
      * @param config 插件配置
      * @returns 
      */
-    usePlugin(plugin: any, config: any) {
+    usePlugin(plugin: any, config: any = {}) {
         this.plugins.push({ plugin, config });
         return this;
     }
 
+    /**
+     * 获取插件列表
+     * @returns 插件列表
+     */
     getPlugins() {
         return this.plugins;
     }
 
+    /**
+     * 获取插件
+     * @param name 插件名称
+     * @returns 插件
+     */
+    getPlugin(name: string): LooplanSlPluginItem | null {
+        return this.plugins.find((item) => item.plugin.name === name) || null;
+    }
+
+    /**
+     * 获取插件列表
+     * @param type 插件类型
+     * @returns 插件列表
+     */
+    getPluginsByType(type: string): LooplanSlPluginItem[] {
+        return this.plugins.filter((item) => item.plugin.type === type);
+    }
 }
 
+/**
+ * 全局应用实例
+ */
 let app: LooplanApp | null = null;
 
 
@@ -110,16 +146,16 @@ async function parseConfigs(configDir: string) {
         console.warn(`配置目录不存在: ${configDir}`);
         throw new LooplanException("配置目录不存在", 500);
     }
-    
+
     const configFiles: ConfigDatas = {};
     try {
         const files = fs.readdirSync(configDir);
-        
+
         // 过滤出 .json、.config.ts 和 .config.js 文件
         const jsonFiles = files.filter(file => file.endsWith('.json'));
         const configJsFiles = files.filter(file => file.endsWith('.config.js'));
         const configTsFiles = files.filter(file => file.endsWith('.config.ts'));
-        
+
         const allConfigFiles = [...jsonFiles, ...configJsFiles, ...configTsFiles];
         console.log(`发现配置文件: ${allConfigFiles.join(', ')}`);
 
@@ -138,7 +174,7 @@ async function parseConfigs(configDir: string) {
                 configFiles[configName] = {}; // 设置默认空配置
             }
         }
-        
+
         // 加载所有 .config.js 和 .config.ts 文件
         for (const file of [...configJsFiles, ...configTsFiles]) {
             const filePath = path.join(configDir, file);
@@ -150,7 +186,7 @@ async function parseConfigs(configDir: string) {
                 // 使用 pathToFileURL 确保跨平台兼容性
                 const fileUrl = pathToFileURL(absolutePath).href;
                 const configModule = await import(fileUrl);
-                
+
                 // 获取默认导出或整个模块
                 const configData = configModule.default || configModule;
                 configFiles[configName] = configData;
@@ -180,11 +216,12 @@ async function createApp(name: string, configDir: string) {
     const configFiles = await parseConfigs(configDir);
 
     // 创建应用，使用 app 配置或默认配置
-    const appConfig = Config.get("app",null);
-    if(!appConfig){
+    const appConfig = Config.get("app", null);
+    if (!appConfig) {
         throw new Error("应用配置未设置");
     }
     const app = LooplanApp.src(name, appConfig);
+    app.configPath = configDir;
 
     // 动态配置各个组件
     // const componentConfigMap = {

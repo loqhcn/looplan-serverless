@@ -1,4 +1,3 @@
-import { getApp } from "./../core/App";
 import { FileLogGateway } from "./log/FileLogGateway";
 import { ConsoleLogGateway } from "./log/ConsoleLogGateway";
 import { Config } from './../index'
@@ -13,7 +12,6 @@ class LogInstance {
      * @param level 日志级别
      */
     write(message: string, level: string = 'info') {
-        const app = getApp();
         const logConfig = Config.get('log');
 
         const logEntry = {

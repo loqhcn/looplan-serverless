@@ -1,5 +1,8 @@
+// TODO VerifyStatus 验证状态
+
 /**
- * 验证状态
+ * 验证状态枚举
+ * @todo 用于表示令牌的验证状态
  */
 export enum VerifyStatus {
     /**
@@ -31,6 +34,8 @@ export enum VerifyStatus {
      */
     NOT_FOUND = "not_found" // 令牌不存在
 }
+
+// TODO AuthData 认证数据   
 
 /**
  * 认证数据
@@ -79,4 +84,111 @@ export interface AuthData {
 }
 
 
+// TODO AuthConfig 认证配置
 
+/**
+ * AuthConfig 认证配置
+ */
+export interface AuthConfig {
+    /**
+     * 认证类型
+     * - 支持jwt
+     */
+    type: string;
+    /**
+     * 密钥选项
+     */
+    authOption: AuthJwtOptionData | any;
+    /**
+     * 过期时间
+     * 支持时间格式：10s、10m、10h、10d
+     * 默认30d
+     */
+    expiresIn: string | number;
+
+}
+
+// TODO -- JWT
+
+/**
+ * AuthJwtOptionData 认证JWT选项数据
+ * @todo 用于配置JWT认证的选项数据
+ */
+export interface AuthJwtOptionData {
+    /**
+     * 算法
+     * 支持HS256、RS256
+     */
+    alg: String;
+    /**
+     * 密钥数据
+     */
+    keyData: AuthAlgOption_RSA | AuthAlgOption_HS;
+}
+
+// TODO -- -- rsa密钥对
+
+/**
+ * rsa密钥对
+ * 
+ */
+export interface AuthAlgOption_RSA {
+    /**
+     * 公钥
+     */
+    publicKey?: string;
+
+    /**
+     * 私钥
+     */
+    privateKey?: string;
+}
+
+// TODO -- -- 对称密钥
+
+/**
+ * 对称密钥
+ * @todo 用于对称加密的密钥
+ */
+export interface AuthAlgOption_HS {
+    secret: string;
+}
+
+// TODO Type_UserId 用户ID类型
+
+/**
+ * 用户ID类型
+ */
+export type Type_UserId = string | number | null;
+
+
+// TODO  SignOption 签名参数
+
+/**
+ * 签名数据
+ * @todo 用于签名的参数
+ */
+export interface SignOption {
+    uid?: Type_UserId;
+    data?: object;
+    scene?: string;
+}
+
+export interface SignData {
+    /**
+     * 令牌
+     */
+    token: string | null;
+    /**
+     * 过期时间
+     */
+    expiresAt?: number;
+    /**
+     * 创建时间
+     */
+    issuedAt?: number;
+    /**
+     * 令牌场景
+     */
+    scene?: string;
+}

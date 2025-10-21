@@ -11,7 +11,7 @@ bun install looplan-serverless
 
 
 # 更新记录
-
+2025-8-29: 认证增加rsa算法
 2025-7-11: _init, _after 方法, 认证问题
 
 
